@@ -1,0 +1,17 @@
+const VERSION = 2;
+const CACHE = 'idehub-v' + VERSION;
+const files = ['./','./index.html','./manifest.webmanifest','./config.js','./css/app.css',
+  './js/app.js','./js/dom.js','./js/supabase.js','./js/views/login.js',
+  './icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'];
+self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(files))));
+self.addEventListener('activate', event => event.waitUntil(Promise.all([
+  caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('idehub-v') && key !== CACHE).map(key => caches.delete(key)))),
+  self.clients.claim(),
+])));
+self.addEventListener('message', event => { if (event.data === 'skipWaiting') self.skipWaiting(); });
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
+  const cachedRequest = event.request.mode === 'navigate' ? self.registration.scope : url.href;
+  event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(cachedRequest)) || fetch(event.request)));
+});
