@@ -1,6 +1,7 @@
 import { supabase } from './supabase.js';
 import { accountRecord } from './lib/idb.js';
 
+import { removeIdeaFiles } from './components/attachments.js';
 const tables=['projects','links','ideas'];
 const empty=()=>({base:{projects:[],links:[],ideas:[]},pending:[],failed:[]});
 const defaults={
@@ -106,7 +107,10 @@ export const store={
             const {last_viewed_at,...other}=job.row;
             const data=job.table==='ideas'?job.row:other;
             response=await remote.upsert(data,{onConflict:job.table==='projects'?'id':'client_id'});
-          }else if(job.op==='delete')response=await remote.delete().eq('id',job.row.id);
+          }else if(job.op==='delete'){
+            if(job.table==='ideas')await removeIdeaFiles(job.row.id);
+            response=await remote.delete().eq('id',job.row.id);
+          }
           else{
             const {id,...patch}=job.row;
             response=await remote.update(patch).eq('id',id);
