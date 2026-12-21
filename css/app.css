@@ -42,3 +42,13 @@ dialog::backdrop { background:#151924aa; }
 .attachment-preview {width:48px;height:48px;object-fit:cover;border-radius:.35rem;}
 
 .site-dot{width:.75rem;height:.75rem;border-radius:50%;display:inline-block;background:#8592a7;flex:none}.site-dot.up{background:#1b9b61}.site-dot.stale{background:#d2a122}.site-dot.down{background:#d54b58}
+
+#pwa-install { width:min(calc(100% - 2rem), 425px); margin:-4.5rem auto 5.5rem; padding:.75rem; background:var(--panel); border:1px solid var(--line); border-radius:.75rem; }
+#pwa-install summary { cursor:pointer; padding:.5rem; min-height:44px; }
+#sidebar:not([hidden]) ~ #pwa-install { width:min(calc(100% - 2rem), 1088px); }
+@media (min-width:900px){#sidebar:not([hidden]) ~ #pwa-install { width:min(calc(100% - 17rem), 1088px); margin-left:16rem; }}
+
+#sidebar:not([hidden]) ~ #pwa-install:not([data-section='mere']) {display:none;}
+.tag-field .row>label {flex:1;min-width:12rem;}
+.tag-field .row {align-items:end;}
+.tag-chip {border-radius:1.75rem;color:var(--accent);}

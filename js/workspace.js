@@ -89,7 +89,7 @@ export function linkForm(link={}) {
   const favorite=el('input',{type:'checkbox',checked:!!link.is_favorite});
   const annotation=area(link.note);
   const proposed=el('div',{class:'row'});
-  const suggest=()=>{const p=suggestProject(url.value,store.projects,store.links);proposed.replaceChildren(...(p&&p.id!==project.value?[button('V?lg '+p.name,()=>{project.value=p.id;suggest();})]:[]));};
+  const suggest=()=>{const p=suggestProject(url.value,store.projects,store.links);proposed.replaceChildren(...(p&&p.id!==project.value?[button('Vælg '+p.name,()=>{project.value=p.id;suggest();})]:[]));};
   url.addEventListener('input',suggest);project.addEventListener('change',suggest);suggest();
   const order=input(link.sort_order??0,{type:'number',step:1,required:true});
   url.addEventListener('input',()=>url.setCustomValidity(''));
@@ -177,8 +177,8 @@ function projectSettings() {
     redraw();
   };
   const review=select({14:'14 dage',30:'30 dage',60:'60 dage'},localStorage.getItem('idehub-review-days')||'30',e=>localStorage.setItem('idehub-review-days',e.target.value));
-  const theme=select({system:'System',light:'Lyst',dark:'M?rkt'},localStorage.getItem('idehub-theme')||'system',e=>{localStorage.setItem('idehub-theme',e.target.value);document.documentElement.dataset.theme=e.target.value;});
-  return el('section',{class:'stack'},field('Gense id?er efter',review),field('Tema',theme),heading(2,'Projekter'),button('Nyt projekt',()=>projectForm()),projects.map((p,index)=>el('div',{
+  const theme=select({system:'System',light:'Lyst',dark:'Mørkt'},localStorage.getItem('idehub-theme')||'system',e=>{localStorage.setItem('idehub-theme',e.target.value);document.documentElement.dataset.theme=e.target.value;});
+  return el('section',{class:'stack'},field('Gense idéer efter',review),field('Tema',theme),heading(2,'Projekter'),button('Nyt projekt',()=>projectForm()),projects.map((p,index)=>el('div',{
     class:'row item',draggable:true,ondragstart:event=>event.dataTransfer.setData('text/plain',p.id),ondragover:event=>event.preventDefault(),
     ondrop:event=>{event.preventDefault();const dragged=projects.find(row=>row.id===event.dataTransfer.getData('text/plain'));if(dragged&&dragged!==p)void reorder(dragged,index);}
   },el('a',{href:projectHref(p),class:'grow touch'},p.name),el('small',{},projectStatuses[p.status]),

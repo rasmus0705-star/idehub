@@ -23,6 +23,25 @@ const optimistic=(rows,{op,row})=>{
   return op==='create'?[...rows,row]:rows;
 };
 
+const networkLease=(uid,action)=>navigator.locks?navigator.locks.request('idehub-network-'+uid,action):action();
+const isPermanent=response=>[400,403,404,409,422].includes(Number(response.status))||/^(22|23|42501)/.test(response.error?.code||'');
+async function sendMutation(job){
+  const remote=supabase.from('hub_'+job.table);
+  if(job.op==='create'){
+    const {last_viewed_at,...other}=job.row;
+    return remote.upsert(job.table==='ideas'?job.row:other,{onConflict:job.table==='projects'?'id':'client_id'});
+  }
+  if(job.op==='delete'){
+    if(job.table==='ideas'){
+      try{await removeIdeaFiles(job.row.id);}
+      catch(error){return {error,status:error.statusCode??error.status};}
+    }
+    return remote.delete().eq('id',job.row.id);
+  }
+  const {id,...patch}=job.row;
+  return remote.update(patch).eq('id',id);
+}
+
 export const store={
   userId:'',projects:[],links:[],ideas:[],pending:[],failed:[],
   async admitted(uid){return (await accountRecord(uid))?.admitted === true;},
@@ -84,54 +103,48 @@ export const store={
   async refresh(){
     const uid=this.userId;
     if(!uid||!navigator.onLine)return;
+    await networkLease(uid,()=>this.refreshRemote(uid));
+  },
+  async refreshRemote(uid){
+    const base=await this.fetchRows(uid);
+    if(uid!==this.userId)return;
     await serial(uid,async()=>{
       const record=await accountRecord(uid)||empty();
-      record.base=await this.fetchRows(uid);
+      record.base=base;
       await accountRecord(uid,record);
       this.show(uid,record);
     });
   },
   sync(){
-    if(!this.userId||!navigator.onLine)return Promise.resolve();
-    if(flushing?.uid===this.userId)return flushing.promise;
     const uid=this.userId;
-    const run={uid,promise:null};
-    run.promise=serial(uid,async()=>{
-      let record=await accountRecord(uid)||empty();
+    if(!uid||!navigator.onLine)return Promise.resolve();
+    if(flushing?.uid===uid){flushing.requested=true;return flushing.promise;}
+    const run={uid,requested:false,blocked:false,promise:null};
+    run.promise=networkLease(uid,async()=>{
       try{
-        while(uid===this.userId&&navigator.onLine&&record.pending.length){
-          const job=record.pending[0];
-          const remote=supabase.from('hub_'+job.table);
-          let response;
-          if(job.op==='create'){
-            const {last_viewed_at,...other}=job.row;
-            const data=job.table==='ideas'?job.row:other;
-            response=await remote.upsert(data,{onConflict:job.table==='projects'?'id':'client_id'});
-          }else if(job.op==='delete'){
-            if(job.table==='ideas')await removeIdeaFiles(job.row.id);
-            response=await remote.delete().eq('id',job.row.id);
-          }
-          else{
-            const {id,...patch}=job.row;
-            response=await remote.update(patch).eq('id',id);
-          }
-          if(response.error){
-            if(![400,403,404,409,422].includes(response.status))break;
-            record.failed.push({...job,error:response.error.message});
-          }else record.base[job.table]=optimistic(record.base[job.table],job);
-          record.pending.shift();
-          await accountRecord(uid,record);
-          this.show(uid,record);
+        while(uid===this.userId&&navigator.onLine){
+          const job=(await accountRecord(uid))?.pending[0];
+          if(!job)break;
+          const response=await sendMutation(job);
+          if(response.error&&!isPermanent(response)){run.blocked=true;break;}
+          await serial(uid,async()=>{
+            const record=await accountRecord(uid)||empty();
+            record.pending=record.pending.filter(entry=>entry.key!==job.key);
+            if(response.error)record.failed.push({...job,error:response.error.message});
+            else record.base[job.table]=optimistic(record.base[job.table],job);
+            await accountRecord(uid,record);
+            this.show(uid,record);
+          });
         }
-        if(uid===this.userId&&navigator.onLine){
-          record.base=await this.fetchRows(uid);
-          await accountRecord(uid,record);
-        }
-      }finally{
-        this.show(uid,record);
-        if(uid===this.userId)this.updated?.();
+        if(uid===this.userId&&navigator.onLine)await this.refreshRemote(uid);
+      }catch(error){run.blocked=true;throw error;}
+      finally{if(uid===this.userId)this.updated?.();}
+    }).finally(()=>{
+      if(flushing===run)flushing=null;
+      if(run.requested&&!run.blocked&&uid===this.userId&&navigator.onLine){
+        queueMicrotask(()=>this.sync().catch(()=>{}));
       }
-    }).finally(()=>{if(flushing===run)flushing=null;});
+    });
     flushing=run;
     return run.promise;
   },

@@ -8,10 +8,12 @@ import { dateChip, displayDate, fromDateTime, later, localDateTime } from './com
 
 import { attachmentsView } from './components/attachments.js';
 
+import { tagField } from './components/tag-field.js';
+import { rememberEdit } from './lib/pending-edit.js';
+
 const ideasFilters={ search:'',project:'',status:'open',tag:'',pinned:false,sort:'updated' };
 const title=idea=>idea.title||idea.body?.trim().split('\n')[0]||'Notat uden titel';
 const tags=()=>[...new Set(store.ideas.flatMap(idea=>idea.tags||[]))].sort((a,b)=>a.localeCompare(b,'da'));
-const tagsOf=text=>[...new Set(text.split(',').map(s=>s.trim()).filter(Boolean))];
 const now=()=>new Date().toISOString();
 let lastViewedId=null;
 
@@ -114,29 +116,32 @@ export function ideaView(id) {
   const project=select({...projectNames(),'':'Indbakke'},idea.project_id||'');
   const status=select(ideaStatuses,idea.status);
   const priority=select({1:'Høj',2:'Normal',3:'Lav'},String(idea.priority));
-  const labels=input(idea.tags.join(', '),{list:'idea-tags'});
   const pinned=el('input',{type:'checkbox',checked:idea.pinned});
   const remind=input(localDateTime(idea.remind_at),{type:'datetime-local'});
   const dateArea=el('div',{});
   const saveStatus=el('small',{role:'status'},'Gemt');
-  const fields={title:name,body,project_id:project,status,priority,tags:labels,pinned};
+  const fields={title:name,body,project_id:project,status,priority,pinned};
   let timer;
-  let previous=JSON.stringify(Object.fromEntries(Object.entries(fields).map(([key,node])=>[key,node.type==='checkbox'?node.checked:node.value])));
   let saving=Promise.resolve();
-  const collect=()=>Object.fromEntries(Object.entries(fields).map(([key,node])=>[key,node.type==='checkbox'?node.checked:node.value]));
+  const labels=tagField(idea.tags,tags(),()=>void save());
+  const collect=()=>({...Object.fromEntries(Object.entries(fields).map(([key,node])=>[key,node.type==='checkbox'?node.checked:node.value])),tags:labels.value()});
+  let previous=JSON.stringify(collect());
   const save=()=>{
     clearTimeout(timer);
     const values=collect();
     const snapshot=JSON.stringify(values);
-    if(snapshot===previous)return;
+    if(snapshot===previous)return saving;
     previous=snapshot;
     saveStatus.textContent='Gemmer…';
     saving=saving.then(async()=>{
-      const ok=await change('ideas','update',{...values,id,project_id:values.project_id||null,priority:Number(values.priority),tags:tagsOf(values.tags)},{render:false});
+      const ok=await change('ideas','update',{...values,id,project_id:values.project_id||null,priority:Number(values.priority)},{render:false});
       if(!ok&&previous===snapshot)previous='';
-      saveStatus.textContent=ok?'Gemt':'Kunne ikke gemmes';
+      saveStatus.textContent=ok?(navigator.onLine?'Gemt':'Offline – gemmes senere'):'Kunne ikke gemmes';
+      return ok;
     });
+    return saving;
   };
+  rememberEdit(body,save);
   const autosize=()=>{body.style.height='auto';body.style.height=Math.max(100,body.scrollHeight)+'px';};
   requestAnimationFrame(autosize);
   body.addEventListener('input',autosize);
@@ -149,6 +154,6 @@ export function ideaView(id) {
     node.addEventListener('blur',save);
   }
   return [el('a',{href:'#/ideer',class:'touch'},'Til idéer'),field('Titel',name),field('Tekst',body),dateArea,field('Projekt',project),field('Status',status),
-    field('Prioritet',priority),field('Tags (adskilt med komma)',labels),el('datalist',{id:'idea-tags'},tags().map(value=>el('option',{value}))),
+    field('Prioritet',priority),labels.element,
     field('Fastgjort',pinned),attachmentsView(idea,store.userId),el('section',{class:'stack panel'},el('h2',{},'Påmind mig'),field('Dato og tid (dansk tid)',remind),el('div',{class:'row'},button('I morgen kl. 9',()=>setReminder(later(1))),button('Om en uge',()=>setReminder(later(7))),button('Ryd',()=>setReminder(null)))),el('div',{class:'row'},saveStatus,button('Slet',async()=>{if(confirm('Slet idéen?')){clearTimeout(timer);await saving;if(await change('ideas','delete',{id}))location.hash='#/ideer';}}))];
 }

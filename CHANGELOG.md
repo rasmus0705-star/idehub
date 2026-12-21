@@ -12,3 +12,4 @@
 - M8: Billeder og PDF'er på idéer. Browserupload testet med PDF-fixture; live Storage-politikker tillader ejer, afviser andet medlem og holder bucket privat. Filvisning kræver en aktiv session.
 - M9: Natligt sidetjek, dataalder og statushistorik. Kontrol af HTTP-fejl og dataalder testet; GitHub Actions læser sine krypterede secrets.
 - Efterkontrol: Links kan arkiveres og gendannes. Mere viser appversion og iOS-vejledning. Loginets produktionsredirect er verificeret i Supabase.
+- PWA v11: Installation fra login eller Mere, deling gennem login, mere robust offlinekø og opdatering uden at miste det åbne notat. Tagchips, bogmærkeimport og backupgendannelse er browser-testet.
