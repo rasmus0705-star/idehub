@@ -82,6 +82,7 @@ supabase.auth.onAuthStateChange(event => {
   if (['INITIAL_SESSION', 'SIGNED_OUT', 'SIGNED_IN', 'PASSWORD_RECOVERY'].includes(event)) setTimeout(refreshAccess, 0);
 });
 addEventListener('hashchange', route);
+addEventListener('idehub-refresh', route);
 addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; route(); });
 addEventListener('appinstalled', () => { installPrompt = null; route(); });
 

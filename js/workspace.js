@@ -3,6 +3,7 @@ import { store } from './store.js';
 import { kinds, projectStatuses, linkTypes, openIdea, bySort, allowedUrl, slugify } from './lib/labels.js';
 import { overviewIdeas, projectIdeas, ideasView, ideaView, resetIdeaVisit, quickNote } from './ideas.js';
 import { suggestProject } from './lib/suggest.js';
+import { importLinks, exportBackup, backupDialog } from './imports.js';
 const filters = { kind:'', linkType:'', linkSort:'group', favorite:false, search:'' };
 let redraw = () => {};
 export const refreshView = render => { redraw = render; };
@@ -155,7 +156,7 @@ function linksView() {
     results.replaceChildren(...(all.length?all:[el('p',{class:'muted'},'Ingen links fundet.')]));
   }
   draw();
-  return [el('div',{class:'row'},button('Nyt link',()=>linkForm()),
+  return [el('div',{class:'row'},button('Nyt link',()=>linkForm()),button('Importér',importLinks),
     input(filters.search,{type:'search',placeholder:'Søg i links','aria-label':'Søg i links',oninput:event=>{filters.search=event.target.value;draw();}}),
     select({'':'Alle linktyper',...linkTypes},filters.linkType,event=>{filters.linkType=event.target.value;draw();}),
     select({group:'Projekt',time:'Senest åbnet',alpha:'A–Å'},filters.linkSort,event=>{filters.linkSort=event.target.value;draw();}),
@@ -187,6 +188,6 @@ export function workspace(page,id) {
   if (page==='overblik') return overview();
   if (page==='projekt') return projectView(id);
   if (page==='links') return linksView();
-  if (page==='mere') return [projectSettings()];
+  if (page==='mere') return [projectSettings(),el('section',{class:'stack'},heading(2,'Import og backup'),el('div',{class:'row'},button('Importér bogmærker',importLinks),button('Eksportér alt (JSON)',exportBackup),button('Importér JSON',backupDialog)))];
   return [];
 }

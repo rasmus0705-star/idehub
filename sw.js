@@ -1,7 +1,7 @@
-const VERSION = 4;
+const VERSION = 5;
 const CACHE = 'idehub-v' + VERSION;
 const files = ['./','./index.html','./manifest.webmanifest','./config.js','./css/app.css',
-  './js/store.js','./js/workspace.js','./js/lib/labels.js','./js/ideas.js','./js/lib/suggest.js','./js/app.js','./js/dom.js','./js/supabase.js','./js/views/login.js',
+  './js/store.js','./js/workspace.js','./js/lib/labels.js','./js/ideas.js','./js/lib/suggest.js','./js/imports.js','./js/lib/bookmarks.js','./js/app.js','./js/dom.js','./js/supabase.js','./js/views/login.js',
   './icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(files))));
 self.addEventListener('activate', event => event.waitUntil(Promise.all([

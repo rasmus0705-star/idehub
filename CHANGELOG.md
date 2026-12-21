@@ -6,3 +6,4 @@
 - M2: App-skal, login, resetformular, navigation og installation. Browserflow og caches testet lokalt med testkonto.
 - M3: Projekter, links, favoritter, sortering, filtre og projektsider. Oprettelse og navigation verificeret i Chromium.
 - M4: Hurtige notater, idéfiltre, redigering, statusskift og projektforslag. Gennemført browserflow fra oprettelse til færdig.
+- M5: Bogmærker, linkliste, JSON-backup og SQLite-migrering. Linkimport med dubletkontrol testet i browser. Dry-run testet med SQLite-fixture; original databasefil er ikke tilgængelig.
