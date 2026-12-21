@@ -64,3 +64,10 @@ a.favorite-link:hover, a.favorite-link:focus-visible { border-color:var(--accent
 .favorite-arrow { margin-left:auto; color:var(--accent); flex:none; }
 .favorite-more summary { display:list-item; width:fit-content; min-height:44px; padding:.55rem .15rem; color:var(--accent); cursor:pointer; }
 .favorite-more[open] .favorite-list { margin-top:.3rem; }
+
+.link-project { border:1px solid var(--line); border-radius:.75rem; background:var(--panel); }
+.link-project > summary { min-height:44px; padding:.75rem 1rem; cursor:pointer; }
+.link-project > summary::marker { color:var(--accent); }
+.link-project-heading { display:inline-flex; align-items:baseline; gap:.5rem; justify-content:space-between; width:calc(100% - 1.4rem); vertical-align:middle; overflow-wrap:anywhere; }
+.link-project-heading small { flex-shrink:0; }
+.link-project-items { padding:.35rem .75rem .75rem; }

@@ -15,3 +15,4 @@
 - PWA v11: Installation fra login eller Mere, deling gennem login, mere robust offlinekø og opdatering uden at miste det åbne notat. Tagchips, bogmærkeimport og backupgendannelse er browser-testet.
 - PWA v12: Installationspopup ved første besøg, genvej til installation og Safari-vejledning på iPhone og iPad.
 - PWA v13: Favoritlinks vises samlet med projektnavn og mulighed for at folde flere links ud.
+- PWA v14: Links vises under sammenfoldede projektgrupper med antal links. Søgning og sortering virker i grupperne.
