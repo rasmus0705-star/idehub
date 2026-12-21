@@ -21,6 +21,15 @@
 <section id="pwa-install" aria-label="IdéHub-appen" hidden></section>
 <div id="notifications" role="status" aria-live="polite"></div>
 <dialog id="dialog"></dialog>
+<dialog id="install-dialog" aria-labelledby="install-title" aria-describedby="install-description">
+<div class="stack">
+<h2 id="install-title">Installér IdéHub</h2>
+<p id="install-description">Få IdéHub på din startskærm, og åbn dine gemte projekter uden net.</p>
+<p id="install-help" class="muted" hidden></p>
+<div class="row"><button id="install-confirm" class="primary" type="button" hidden>Installér</button>
+<button id="install-dismiss" type="button" autofocus>Ikke nu</button></div>
+</div>
+</dialog>
 <div id="update" hidden><button type="button">Ny version – genindlæs</button></div>
 </body>
 </html>

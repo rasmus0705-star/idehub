@@ -2,7 +2,7 @@
 
 IdéHub samler projekter, links, noter og påmindelser. Åbn appen på [GitHub Pages](https://rasmus0705-star.github.io/idehub/), og log ind med din Supabase-konto.
 
-Installér appen fra login-siden eller **Mere → Installér IdéHub**. I Chrome og Edge kan installationen også ligge i browserens menu. På iPhone og iPad vælger du **Del → Føj til hjemmeskærm** i Safari. Efter første online-login kan du åbne dine cachede data og gemme notater og links offline. Se ventende ændringer under **Mere**.
+IdéHub viser installationspopupen ved første besøg. Hvis du vælger **Ikke nu**, kan du installere senere fra login-siden eller **Mere → Installér IdéHub**. I Chrome og Edge kan installationen også ligge i browserens menu. På iPhone og iPad vælger du **Del → Føj til hjemmeskærm** i Safari. Efter første online-login kan du åbne dine cachede data og gemme notater og links offline. Se ventende ændringer under **Mere**.
 
 ## Supabase og GitHub
 

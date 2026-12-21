@@ -7,7 +7,7 @@ import { activeProjects, linkForm, projectForm, refreshView, workspace } from '.
 
 import { quickNote, dueIdeas } from './ideas.js';
 import { sharedDraft } from './lib/share.js';
-import { startPwa } from './pwa.js';
+import { maybeShowInstall, startPwa } from './pwa.js';
 
 document.documentElement.dataset.theme=localStorage.getItem('idehub-theme')||'system';
 const view = document.getElementById('view');
@@ -31,6 +31,9 @@ if (pendingShare) {
   try { pendingShare = JSON.parse(sessionStorage.getItem(shareKey)); } catch {}
 }
 
+
+const directLaunch = !!pendingShare || sharedUrl.searchParams.has('code') ||
+  !['', '#/overblik', '#/login'].includes(sharedUrl.hash);
 
 const nullNode = () => document.createDocumentFragment();
 function route() {
@@ -122,6 +125,7 @@ async function refreshAccess({ background = false } = {}) {
   checking = false;
   if (background && sameMember && (lastPage==='ide' || view.contains(document.activeElement) || document.getElementById('dialog').open)) return;
   route();
+  maybeShowInstall();
 }
 
 refreshView(route);
@@ -134,4 +138,5 @@ addEventListener('online', () => refreshAccess({ background: true }));
 addEventListener('offline',()=>{if(lastPage==='mere')route();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible' && navigator.onLine)void refreshAccess({ background: true });});
 addEventListener('idehub-refresh', route);
-startPwa();
+startPwa(() => !directLaunch && !checking && !recovery && !denied && !loadError &&
+  (!user || lastPage === 'overblik'));

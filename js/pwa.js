@@ -13,6 +13,37 @@ let lastCheck = 0;
 let version;
 let installingUpdate = false;
 const installArea = document.getElementById('pwa-install');
+const installDialog = document.getElementById('install-dialog');
+const installButton = document.getElementById('install-confirm');
+const installHelp = document.getElementById('install-help');
+const dismissKey = 'idehub-install-offer-dismissed';
+let canShowAutomatically = () => false;
+let autoPromptReady = false;
+let offered = false;
+
+function isInstalled() {
+  return standalone.matches || navigator.standalone || installedInBrowser;
+}
+
+function rememberDismissal() {
+  try { localStorage.setItem(dismissKey, 'true'); } catch {}
+}
+
+function wasDismissed() {
+  try { return localStorage.getItem(dismissKey) === 'true'; } catch { return false; }
+}
+
+function showInstall() {
+  if (isInstalled() || installDialog.open || document.getElementById('dialog').open) return false;
+  installDialog.showModal();
+  return true;
+}
+
+export function maybeShowInstall() {
+  if ((!installEvent && !autoPromptReady) || offered || wasDismissed() || !navigator.onLine ||
+      document.visibilityState !== 'visible' || !canShowAutomatically()) return;
+  offered = showInstall();
+}
 
 function versionLine() {
   return version == null ? null : el('small', { class: 'muted block' }, 'Version ' + version);
@@ -23,28 +54,34 @@ function helpText() {
   return 'I Chrome eller Edge kan du installere IdéHub fra adresselinjen eller browserens menu.';
 }
 function renderInstall() {
-  if (standalone.matches || navigator.standalone || installedInBrowser) {
+  if (isInstalled()) {
+    installDialog.close();
     installArea.hidden = !version;
     installArea.replaceChildren(...[versionLine()].filter(Boolean));
     return;
   }
+  installButton.hidden = !installEvent;
+  installHelp.hidden = Boolean(installEvent);
+  if (!installEvent) installHelp.textContent = helpText();
   installArea.hidden = false;
-  const content = installEvent
-    ? button('Installér IdéHub', async () => {
-        const prompt = installEvent;
-        if (!prompt) return;
-        installEvent = null;
-        try {
-          await prompt.prompt();
-          const choice = await prompt.userChoice;
-          installedInBrowser = choice?.outcome === 'accepted';
-        } catch {
-          notice(helpText());
-        }
-        renderInstall();
-      })
-    : el('details', {}, el('summary', {}, 'Installér IdéHub'), el('p', {}, helpText()));
-  installArea.replaceChildren(...[content, versionLine()].filter(Boolean));
+  installArea.replaceChildren(...[button('Installér IdéHub', showInstall), versionLine()].filter(Boolean));
+}
+
+async function installFromDialog() {
+  const prompt = installEvent;
+  if (!prompt) return;
+  installEvent = null;
+  installDialog.close();
+  rememberDismissal();
+  try {
+    await prompt.prompt();
+    const choice = await prompt.userChoice;
+    installedInBrowser = choice?.outcome === 'accepted';
+  } catch {
+    renderInstall();
+    showInstall();
+  }
+  renderInstall();
 }
 
 function showUpdate() {
@@ -72,16 +109,27 @@ function checkVersion() {
   void registration.update().catch(() => {});
 }
 
-export function startPwa() {
+export function startPwa(isSuitablePage) {
+  canShowAutomatically = isSuitablePage;
   renderInstall();
+  installButton.addEventListener('click', installFromDialog);
+  document.getElementById('install-dismiss').addEventListener('click', () => {
+    rememberDismissal();
+    installDialog.close();
+  });
+  installDialog.addEventListener('cancel', rememberDismissal);
+  setTimeout(() => { autoPromptReady = true; maybeShowInstall(); }, 1800);
+  window.addEventListener('online', maybeShowInstall);
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
     installEvent = event;
     renderInstall();
+    maybeShowInstall();
   });
   window.addEventListener('appinstalled', () => {
     installEvent = null;
     installedInBrowser = true;
+    rememberDismissal();
     renderInstall();
   });
   standalone.addEventListener('change', renderInstall);
@@ -113,7 +161,10 @@ export function startPwa() {
   });
   window.addEventListener('online', checkVersion);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') checkVersion();
+    if (document.visibilityState === 'visible') {
+      checkVersion();
+      maybeShowInstall();
+    }
   });
 
   void navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(async worker => {
