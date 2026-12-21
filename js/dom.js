@@ -3,7 +3,7 @@ export function el(tag, props = {}, ...children) {
   for (const [key, value] of Object.entries(props)) {
     if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
     else if (key === 'class') node.className = value;
-    else if (key in node) node[key] = value;
+    else if (key !== 'list' && key in node) node[key] = value;
     else node.setAttribute(key, value);
   }
   for (const child of children.flat(Infinity)) {

@@ -36,3 +36,5 @@ dialog::backdrop { background:#151924aa; }
 @media (min-width:900px) { #sidebar { inset:0 auto 0 0; width:15rem; overflow:auto; } #sidebar nav { display:block; } #sidebar .brand,#project-nav { display:block; } #sidebar a { justify-content:flex-start; } #sidebar:not([hidden]) + main { margin-left:15rem; width:min(calc(100% - 15rem), 1120px); } }
 
 .grow { flex:1; min-width: 6rem; } .touch { display:inline-flex; align-items:center; min-height:44px; } .block {display:block;} .item {padding:.6rem; border:1px solid var(--line); border-radius:.6rem; background:var(--panel);} main>section,main>div,main>label { margin-block:1rem; } input[type=checkbox] {width:44px;}
+
+#quick-actions { position:fixed; z-index:4; right:1rem; bottom:4.7rem; } #quick-actions details { position:relative; } #quick-actions summary { display:grid;place-items:center;min-height:44px;min-width:44px;background:var(--panel);border-radius:.5rem;cursor:pointer; } #quick-actions details .panel { position:absolute;bottom:3rem;right:0;min-width:11rem; } @media(min-width:900px){#quick-actions{bottom:1rem;}}

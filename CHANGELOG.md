@@ -5,3 +5,4 @@
 - M1: IdéHub-skema og adgangsstyring. Skemaet kørt to gange lokalt og adgangsregler verificeret i Supabase. Ejerens eksisterende konto er tilføjet som medlem.
 - M2: App-skal, login, resetformular, navigation og installation. Browserflow og caches testet lokalt med testkonto.
 - M3: Projekter, links, favoritter, sortering, filtre og projektsider. Oprettelse og navigation verificeret i Chromium.
+- M4: Hurtige notater, idéfiltre, redigering, statusskift og projektforslag. Gennemført browserflow fra oprettelse til færdig.
