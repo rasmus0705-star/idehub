@@ -8,3 +8,4 @@
 - M4: Hurtige notater, idéfiltre, redigering, statusskift og projektforslag. Gennemført browserflow fra oprettelse til færdig.
 - M5: Bogmærker, linkliste, JSON-backup og SQLite-migrering. Linkimport med dubletkontrol testet i browser. Dry-run testet med SQLite-fixture; original databasefil er ikke tilgængelig.
 - M6: IndexedDB-cache pr. konto, optimistiske ændringer, fejlkø og deling. Testet efter genindlæsning offline og efter genforbindelse. Supabase-biblioteket er fastlåst og gemt lokalt til offline-opstart.
+- M7: Danske datoer, kalenderfiler og påmindelser. 52 dato- og kalendertests består, og datochippen vises i Chromium.

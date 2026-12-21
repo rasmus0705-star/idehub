@@ -4,6 +4,8 @@ import { ideaStatuses, openIdea, allowedUrl } from './lib/labels.js';
 import { suggestProject } from './lib/suggest.js';
 import { change, formDialog, select, input, area, projectNames, linkForm } from './workspace.js';
 
+import { dateChip, displayDate, fromDateTime, later, localDateTime } from './components/date-chip.js';
+
 const ideasFilters={ search:'',project:'',status:'open',tag:'',pinned:false,sort:'updated' };
 const title=idea=>idea.title||idea.body?.trim().split('\n')[0]||'Notat uden titel';
 const tags=()=>[...new Set(store.ideas.flatMap(idea=>idea.tags||[]))].sort((a,b)=>a.localeCompare(b,'da'));
@@ -31,9 +33,13 @@ export function quickNote({projectId='',text=''}={}) {
   content.required=true;
   const project=select({...projectNames(),'':'Indbakke'},projectId);
   const suggestion=el('div',{class:'row'});
+  let reminder=null;
+  const dates=el('div',{class:'stack'});
   function suggest() {
     const proposed=suggestProject(content.value,store.projects,store.links);
     const url=allowedUrl(content.value.trim());
+    const chip=dateChip(content.value,{title:content.value.split('\n')[0].slice(0,80),onRemind:date=>{reminder=date;notice('Påmindelse valgt: '+displayDate(date));}});
+    dates.replaceChildren(...(chip?[chip]:[]));
     suggestion.replaceChildren(...[
       proposed&&proposed.id!==project.value?button('Vælg '+proposed.name,()=>{project.value=proposed.id;suggest();}):null,
       url?button('Gem som link',()=>linkForm({url:url.href,project_id:project.value||null})):null,
@@ -42,17 +48,19 @@ export function quickNote({projectId='',text=''}={}) {
   content.addEventListener('input',suggest);
   project.addEventListener('change',suggest);
   const id=crypto.randomUUID();
-  const form=formDialog('Hurtigt notat',[field('Notat',content),field('Projekt',project),suggestion],()=>{
+  const form=formDialog('Hurtigt notat',[field('Notat',content),field('Projekt',project),suggestion,dates],()=>{
     const [first,...rest]=content.value.trim().split(/\r?\n/);
     if(!first){notice('Skriv et notat.');return false;}
     const short=first.slice(0,80);
     const body=[first.slice(80).trimStart(),...rest].filter((line,index)=>index>0||line).join('\n');
-    return change('ideas','create',{id,client_id:id,title:short,body,project_id:project.value||null});
+    return change('ideas','create',{id,client_id:id,title:short,body,project_id:project.value||null,remind_at:reminder?.toISOString()||null});
   });
   form.addEventListener('keydown',event=>{if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();form.requestSubmit();}});
   suggest();
 }
 
+export function dueIdeas(){return store.ideas.filter(idea=>idea.remind_at&&!idea.reminder_done&&new Date(idea.remind_at)<=new Date()).sort((a,b)=>a.remind_at.localeCompare(b.remind_at));}
+export function reminders(){const due=dueIdeas();return due.length?el('section',{class:'stack'},el('h2',{},'Påmindelser'),due.map(idea=>{const selected=input('',{type:'datetime-local',onchange:e=>{const date=fromDateTime(e.target.value);if(date)void change('ideas','update',{id:idea.id,remind_at:date.toISOString(),reminder_done:false});}});return el('article',{class:'row item'},el('a',{href:'#/ide/'+idea.id,class:'grow touch'},title(idea)),button('Færdig',()=>change('ideas','update',{id:idea.id,reminder_done:true})),el('details',{},el('summary',{},'Udsæt'),el('div',{class:'row'},...[1,7].map(days=>button(days===1?'1 dag':'1 uge',()=>change('ideas','update',{id:idea.id,remind_at:later(days).toISOString(),reminder_done:false}))),field('Vælg dato',selected))));})):null;}
 export function overviewIdeas() {
   const inbox=store.ideas.filter(idea=>!idea.project_id).length;
   const interval=Number(localStorage.getItem('idehub-review-days')||30);
@@ -106,6 +114,8 @@ export function ideaView(id) {
   const priority=select({1:'Høj',2:'Normal',3:'Lav'},String(idea.priority));
   const labels=input(idea.tags.join(', '),{list:'idea-tags'});
   const pinned=el('input',{type:'checkbox',checked:idea.pinned});
+  const remind=input(localDateTime(idea.remind_at),{type:'datetime-local'});
+  const dateArea=el('div',{});
   const saveStatus=el('small',{role:'status'},'Gemt');
   const fields={title:name,body,project_id:project,status,priority,tags:labels,pinned};
   let timer;
@@ -128,11 +138,15 @@ export function ideaView(id) {
   const autosize=()=>{body.style.height='auto';body.style.height=Math.max(100,body.scrollHeight)+'px';};
   requestAnimationFrame(autosize);
   body.addEventListener('input',autosize);
+  function setReminder(date){remind.value=localDateTime(date);void change('ideas','update',{id,remind_at:date?.toISOString()||null,reminder_done:false},{render:false});}
+  function drawDate(){const chip=dateChip(name.value+'\n'+body.value,{id,title:name.value||title(idea),onRemind:setReminder});dateArea.replaceChildren(...(chip?[chip]:[]));}
+  remind.addEventListener('change',()=>{const date=fromDateTime(remind.value);if(date||!remind.value)setReminder(date);else notice('Tidspunktet findes ikke i dansk tid.');});
+  name.addEventListener('input',drawDate);body.addEventListener('input',drawDate);drawDate();
   for(const node of Object.values(fields)){
     node.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(save,800);});
     node.addEventListener('blur',save);
   }
-  return [el('a',{href:'#/ideer',class:'touch'},'Til idéer'),field('Titel',name),field('Tekst',body),field('Projekt',project),field('Status',status),
+  return [el('a',{href:'#/ideer',class:'touch'},'Til idéer'),field('Titel',name),field('Tekst',body),dateArea,field('Projekt',project),field('Status',status),
     field('Prioritet',priority),field('Tags (adskilt med komma)',labels),el('datalist',{id:'idea-tags'},tags().map(value=>el('option',{value}))),
-    field('Fastgjort',pinned),el('div',{class:'row'},saveStatus,button('Slet',async()=>{if(confirm('Slet idéen?')){clearTimeout(timer);await saving;if(await change('ideas','delete',{id}))location.hash='#/ideer';}}))];
+    field('Fastgjort',pinned),el('section',{class:'stack panel'},el('h2',{},'Påmind mig'),field('Dato og tid (dansk tid)',remind),el('div',{class:'row'},button('I morgen kl. 9',()=>setReminder(later(1))),button('Om en uge',()=>setReminder(later(7))),button('Ryd',()=>setReminder(null)))),el('div',{class:'row'},saveStatus,button('Slet',async()=>{if(confirm('Slet idéen?')){clearTimeout(timer);await saving;if(await change('ideas','delete',{id}))location.hash='#/ideer';}}))];
 }

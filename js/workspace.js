@@ -1,7 +1,7 @@
 import { el, field, button, notice } from './dom.js';
 import { store } from './store.js';
 import { kinds, projectStatuses, linkTypes, openIdea, bySort, allowedUrl, slugify } from './lib/labels.js';
-import { overviewIdeas, projectIdeas, ideasView, ideaView, resetIdeaVisit, quickNote } from './ideas.js';
+import { overviewIdeas, reminders, projectIdeas, ideasView, ideaView, resetIdeaVisit, quickNote } from './ideas.js';
 import { suggestProject } from './lib/suggest.js';
 import { importLinks, exportBackup, backupDialog } from './imports.js';
 const filters = { kind:'', linkType:'', linkSort:'group', favorite:false, search:'' };
@@ -124,7 +124,7 @@ function groupLinks(links, options, key) {
 function overview() {
   const favorites=store.links.filter(l=>l.is_favorite).sort(bySort);
   const projects=activeProjects().filter(p=>!filters.kind||p.kind===filters.kind);
-  return [favorites.length?el('section',{},heading(2,'Favoritlinks'),el('div',{class:'row'},favorites.map(l=>external(l,l.title)))):null,
+  return [reminders(),favorites.length?el('section',{},heading(2,'Favoritlinks'),el('div',{class:'row'},favorites.map(l=>external(l,l.title)))):null,
     el('section',{class:'stack'},el('div',{class:'row'},heading(2,'Projekter'),button('Nyt projekt',()=>projectForm()),select({'':'Alle typer',...kinds},filters.kind,event=>{filters.kind=event.target.value;redraw();})),
       projects.length?el('div',{class:'grid'},projects.map(project=>{
         const live=store.links.filter(l=>l.project_id===project.id&&l.type==='live').sort(bySort)[0];

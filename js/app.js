@@ -5,7 +5,7 @@ import { loginView } from './views/login.js';
 import { store } from './store.js';
 import { activeProjects, linkForm, projectForm, refreshView, workspace } from './workspace.js';
 
-import { quickNote } from './ideas.js';
+import { quickNote, dueIdeas } from './ideas.js';
 
 document.documentElement.dataset.theme=localStorage.getItem('idehub-theme')||'system';
 const view = document.getElementById('view');
@@ -30,6 +30,7 @@ function route() {
   document.getElementById('quick-actions')?.remove();
   if (recovery || !user || denied || loadError) {
     sidebar.hidden = true;
+    navigator.clearAppBadge?.().catch(()=>{});
     if (loadError) view.replaceChildren(el('h1', {}, 'IdéHub'), el('p', {}, 'Forbindelsen til IdéHub kunne ikke oprettes.'), button('Prøv igen', refreshAccess));
     else view.replaceChildren(loginView(recovery, denied, async next => { recovery = next; await refreshAccess(); }));
     return;
@@ -57,6 +58,8 @@ function route() {
   let hold;quick.firstChild.addEventListener('pointerdown',()=>{hold=setTimeout(()=>{menu.open=true;},550);});
   for(const event of ['pointerup','pointercancel','pointerleave'])quick.firstChild.addEventListener(event,()=>clearTimeout(hold));
   document.body.append(quick);
+  const count=dueIdeas().length;
+  if(count)navigator.setAppBadge?.(count).catch(()=>{});else navigator.clearAppBadge?.().catch(()=>{});
   const content = workspace(page, id ? decodeURIComponent(id) : '');
   view.replaceChildren(page==='projekt'?nullNode():el('h1',{},pages[page]),...content.filter(Boolean),...actions.filter(Boolean));
 }
