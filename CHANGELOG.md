@@ -10,3 +10,4 @@
 - M6: IndexedDB-cache pr. konto, optimistiske ændringer, fejlkø og deling. Testet efter genindlæsning offline og efter genforbindelse. Supabase-biblioteket er fastlåst og gemt lokalt til offline-opstart.
 - M7: Danske datoer, kalenderfiler og påmindelser. 52 dato- og kalendertests består, og datochippen vises i Chromium.
 - M8: Billeder og PDF'er på idéer. Browserupload testet med PDF-fixture; live Storage-politikker tillader ejer, afviser andet medlem og holder bucket privat. Filvisning kræver en aktiv session.
+- M9: Natligt sidetjek, dataalder og statushistorik. Kontrol af HTTP-fejl og dataalder testet; GitHub Actions læser sine krypterede secrets.

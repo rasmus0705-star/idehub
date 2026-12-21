@@ -274,7 +274,7 @@ grant select on public.hub_members, public.hub_site_checks to authenticated;
 grant select, insert, update, delete on public.hub_projects, public.hub_links, public.hub_ideas to authenticated;
 grant select, insert, delete on public.hub_attachments to authenticated;
 grant select on public.hub_members, public.hub_projects to service_role;
-grant select, insert on public.hub_site_checks to service_role;
+grant select, insert, delete on public.hub_site_checks to service_role;
 grant usage on sequence public.hub_site_checks_id_seq to service_role;
 
 -- Apply an owner check to IdéHub objects even when another app adds a permissive policy.

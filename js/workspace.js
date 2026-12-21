@@ -4,6 +4,7 @@ import { kinds, projectStatuses, linkTypes, openIdea, bySort, allowedUrl, slugif
 import { overviewIdeas, reminders, projectIdeas, ideasView, ideaView, resetIdeaVisit, quickNote } from './ideas.js';
 import { suggestProject } from './lib/suggest.js';
 import { importLinks, exportBackup, backupDialog } from './imports.js';
+import { siteStatus } from './site-status.js';
 const filters = { kind:'', linkType:'', linkSort:'group', favorite:false, search:'' };
 let redraw = () => {};
 export const refreshView = render => { redraw = render; };
@@ -129,7 +130,7 @@ function overview() {
       projects.length?el('div',{class:'grid'},projects.map(project=>{
         const live=store.links.filter(l=>l.project_id===project.id&&l.type==='live').sort(bySort)[0];
         const count=store.ideas.filter(i=>i.project_id===project.id&&openIdea(i)).length;
-        return el('article',{class:'panel stack'},el('div',{class:'row'},el('a',{href:projectHref(project),class:'touch grow'},[project.emoji,project.name].filter(Boolean).join(' ')),live?external(live,'↗'):null),el('small',{class:'muted'},projectStatuses[project.status]+' · '+count+' åbne idéer'),project.next_task?el('p',{},project.next_task):null);
+        return el('article',{class:'panel stack'},el('div',{class:'row'},el('a',{href:projectHref(project),class:'touch grow'},[project.emoji,project.name].filter(Boolean).join(' ')),live?external(live,'↗'):null),el('small',{class:'muted'},projectStatuses[project.status]+' · '+count+' åbne idéer'),project.next_task?el('p',{},project.next_task):null,siteStatus(project));
       })):el('p',{class:'muted'},'Ingen projekter i denne visning.')),...overviewIdeas()];
 }
 
@@ -141,7 +142,7 @@ function projectView(slug) {
     el('p',{class:'muted'},kinds[project.kind]+' · '+projectStatuses[project.status]),project.description?el('p',{},project.description):null,
     el('div',{class:'row'},button('Rediger',()=>projectForm(project)),
       button(project.status==='archived'?'Gendan':'Arkivér',()=>change('projects','update',{id:project.id,status:project.status==='archived'?'active':'archived'})),
-      button('Nyt link',()=>linkForm({project_id:project.id}))),field('Næste opgave',next),
+      button('Nyt link',()=>linkForm({project_id:project.id}))),field('Næste opgave',next),siteStatus(project,{detail:true}),
     ...groupLinks(store.links.filter(link=>link.project_id===project.id).sort(bySort),linkTypes,'type'),projectIdeas(project)];
 }
 
