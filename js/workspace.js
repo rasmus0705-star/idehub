@@ -123,10 +123,35 @@ function groupLinks(links, options, key) {
   });
 }
 
+let favoritesExpanded = false;
+
+function favoritesView() {
+  const links = store.links.filter(link => link.is_favorite && !link.is_archived).sort(bySort);
+  if (!links.length) return null;
+
+  const projects = new Map(store.projects.map(project => [project.id, project]));
+  const linkList = entries => el('ul', { class: 'favorite-list' }, entries.map(link => {
+    const project = projects.get(link.project_id);
+    const label = project?.name || allowedUrl(link.url)?.hostname;
+    const title = el('span', { class: 'favorite-title' }, link.title);
+    const detail = label && label !== link.title ? el('small', { class: 'muted' }, label) : null;
+    const arrow = el('span', { class: 'favorite-arrow', 'aria-hidden': 'true' }, '\u2197');
+    const shortcut = external(link, [el('span', { class: 'favorite-copy' }, title, detail), arrow]);
+    shortcut.classList.add('favorite-link');
+    return el('li', {}, shortcut);
+  }));
+
+  const secondary = links.slice(4);
+  const more = secondary.length ? el('details', { class: 'favorite-more', open: favoritesExpanded,
+    ontoggle: event => { favoritesExpanded = event.currentTarget.open; } },
+  el('summary', {}, 'Vis alle ' + links.length + ' favoritter'), linkList(secondary)) : null;
+  return el('section', { class: 'favorite-section stack', 'aria-labelledby': 'favorites-title' },
+    el('h2', { id: 'favorites-title' }, 'Favoritlinks'), linkList(links.slice(0, 4)), more);
+}
+
 function overview() {
-  const favorites=store.links.filter(l=>l.is_favorite&&!l.is_archived).sort(bySort);
   const projects=activeProjects().filter(p=>!filters.kind||p.kind===filters.kind);
-  return [reminders(),favorites.length?el('section',{},heading(2,'Favoritlinks'),el('div',{class:'row'},favorites.map(l=>external(l,l.title)))):null,
+  return [reminders(),favoritesView(),
     el('section',{class:'stack'},el('div',{class:'row'},heading(2,'Projekter'),button('Nyt projekt',()=>projectForm()),select({'':'Alle typer',...kinds},filters.kind,event=>{filters.kind=event.target.value;redraw();})),
       projects.length?el('div',{class:'grid'},projects.map(project=>{
         const live=store.links.filter(l=>l.project_id===project.id&&l.type==='live'&&!l.is_archived).sort(bySort)[0];
