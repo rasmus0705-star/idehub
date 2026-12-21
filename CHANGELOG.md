@@ -7,3 +7,4 @@
 - M3: Projekter, links, favoritter, sortering, filtre og projektsider. Oprettelse og navigation verificeret i Chromium.
 - M4: Hurtige notater, idéfiltre, redigering, statusskift og projektforslag. Gennemført browserflow fra oprettelse til færdig.
 - M5: Bogmærker, linkliste, JSON-backup og SQLite-migrering. Linkimport med dubletkontrol testet i browser. Dry-run testet med SQLite-fixture; original databasefil er ikke tilgængelig.
+- M6: IndexedDB-cache pr. konto, optimistiske ændringer, fejlkø og deling. Testet efter genindlæsning offline og efter genforbindelse. Supabase-biblioteket er fastlåst og gemt lokalt til offline-opstart.

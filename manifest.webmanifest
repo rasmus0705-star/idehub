@@ -24,5 +24,24 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "shortcuts": [
+    {
+      "name": "Nyt notat",
+      "url": "./#/ny/notat"
+    },
+    {
+      "name": "Nyt link",
+      "url": "./#/ny/link"
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

@@ -188,6 +188,6 @@ export function workspace(page,id) {
   if (page==='overblik') return overview();
   if (page==='projekt') return projectView(id);
   if (page==='links') return linksView();
-  if (page==='mere') return [projectSettings(),el('section',{class:'stack'},heading(2,'Import og backup'),el('div',{class:'row'},button('Importér bogmærker',importLinks),button('Eksportér alt (JSON)',exportBackup),button('Importér JSON',backupDialog)))];
+  if (page==='mere') return [projectSettings(),el('section',{class:'stack'},heading(2,'Offline'),el('p',{},store.pending.length+' ændringer venter'),button('Synk nu',async()=>{try{await store.sync();redraw();}catch{notice('Synkronisering kræver forbindelse.');}}),store.failed.length?heading(3,'Fejlede ændringer'):null,store.failed.map(job=>el('div',{class:'row item'},el('span',{},job.error),button('Prøv igen',()=>store.handleFailure(job.key,true)),button('Kassér',()=>store.handleFailure(job.key,false))))),el('section',{class:'stack'},heading(2,'Import og backup'),el('div',{class:'row'},button('Importér bogmærker',importLinks),button('Eksportér alt (JSON)',exportBackup),button('Importér JSON',backupDialog)))];
   return [];
 }

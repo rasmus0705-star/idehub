@@ -18,6 +18,11 @@ let checking = true;
 let loadError = false;
 let epoch = 0;
 let installPrompt;
+let lastPage;
+const shared = new URL(location.href);
+let pendingShare = Object.fromEntries(['title','text','url'].map(key=>[key,shared.searchParams.get(key)]));
+if(Object.values(pendingShare).some(Boolean)){for(const key of ['title','text','url'])shared.searchParams.delete(key);history.replaceState(null,'',shared);}
+
 
 const nullNode = () => document.createDocumentFragment();
 function route() {
@@ -35,6 +40,8 @@ function route() {
     history.replaceState(null, '', '#/overblik');
   }
   if (page === 'ny') { history.replaceState(null,'','#/overblik'); if(id==='link') linkForm(); else quickNote(); page='overblik'; }
+  if (Object.values(pendingShare).some(Boolean)) { const data=pendingShare; pendingShare={}; const url=data.url||data.text?.match(/https?:\/\/[^\s]+/)?.[0]; if(url)linkForm({url,title:data.title||''});else quickNote({text:data.text||data.title||''}); }
+  lastPage = page;
   sidebar.hidden = false;
   document.getElementById('project-nav').replaceChildren(...activeProjects().map(p=>el('a',{href:'#/projekt/'+encodeURIComponent(p.slug)},p.name)));
   sidebar.querySelectorAll('nav a').forEach(link => {
@@ -61,12 +68,16 @@ async function refreshAccess() {
   let mayEnter = false;
   let accessError = error;
   if (session && !recovery) {
+    if(!navigator.onLine) mayEnter=await store.admitted(session.user.id);
+    else {
     const { data, error: memberError } = await supabase.from('hub_members').select('user_id').eq('user_id', session.user.id).maybeSingle();
     mayEnter = !!data;
     accessError = memberError;
+    if(!data&&!memberError)await store.revoke(session.user.id);
+    }
   }
   if (current !== epoch) return;
-  try { if (mayEnter) await store.open(session.user.id); else store.close(); }
+  try { if (mayEnter) await store.open(session.user.id,navigator.onLine,()=>{ if(store.failed.length) document.getElementById('notifications').textContent='Der er fejlede ændringer under Mere.'; if(lastPage!=='ide' && !document.getElementById('dialog').open && !view.contains(document.activeElement))route(); }); else store.close(); }
   catch (error) { accessError = error; store.close(); }
   if (current !== epoch) return;
   user = session?.user ?? null;
@@ -82,6 +93,9 @@ supabase.auth.onAuthStateChange(event => {
   if (['INITIAL_SESSION', 'SIGNED_OUT', 'SIGNED_IN', 'PASSWORD_RECOVERY'].includes(event)) setTimeout(refreshAccess, 0);
 });
 addEventListener('hashchange', route);
+addEventListener('online', refreshAccess);
+addEventListener('offline',()=>{if(lastPage==='mere')route();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible' && navigator.onLine)void refreshAccess();});
 addEventListener('idehub-refresh', route);
 addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt = event; route(); });
 addEventListener('appinstalled', () => { installPrompt = null; route(); });
