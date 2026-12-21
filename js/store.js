@@ -6,7 +6,7 @@ const tables=['projects','links','ideas'];
 const empty=()=>({base:{projects:[],links:[],ideas:[]},pending:[],failed:[]});
 const defaults={
   projects:{kind:'website',status:'idea',sort_order:0,keywords:[]},
-  links:{type:'live',sort_order:0,is_favorite:false},
+  links:{type:'live',sort_order:0,is_favorite:false,is_archived:false},
   ideas:{title:'',body:'',status:'new',tags:[],priority:2,pinned:false,reminder_done:false},
 };
 let writeQueue=Promise.resolve();

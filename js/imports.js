@@ -7,7 +7,7 @@ import { suggestProject } from './lib/suggest.js';
 import { supabase } from './supabase.js';
 const columns={
   projects:'id name slug kind status emoji color description next_task keywords status_url freshness_url freshness_json_path freshness_max_hours sort_order created_at updated_at',
-  links:'id project_id title url type is_favorite note sort_order last_opened_at client_id created_at updated_at',
+  links:'id project_id title url type is_favorite is_archived note sort_order last_opened_at client_id created_at updated_at',
   ideas:'id project_id title body status tags priority pinned remind_at reminder_done last_viewed_at client_id created_at updated_at',
 };
 const clean=(table,row)=>Object.fromEntries(columns[table].split(' ').filter(k=>Object.hasOwn(row,k)).map(k=>[k,row[k]]));

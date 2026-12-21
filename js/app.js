@@ -18,6 +18,7 @@ let checking = true;
 let loadError = false;
 let epoch = 0;
 let installPrompt;
+let version;
 let lastPage;
 const shared = new URL(location.href);
 let pendingShare = Object.fromEntries(['title','text','url'].map(key=>[key,shared.searchParams.get(key)]));
@@ -51,9 +52,11 @@ function route() {
   });
   const actions = page === 'mere'
     ? [installPrompt ? button('Installér app', () => installPrompt.prompt()) : null,
+       /iPhone|iPad/.test(navigator.userAgent)&&!matchMedia('(display-mode: standalone)').matches ? el('p',{class:'muted'},'I Safari: Del → Føj til hjemmeskærm.') : null,
+       version ? el('small',{class:'muted block'},'Version '+version) : null,
        button('Log ud', () => supabase.auth.signOut({ scope: 'local' }))]
     : [];
-  const menu=el('details',{},el('summary',{'aria-label':'Flere m?der at tilf?je'},'?'),el('div',{class:'panel stack'},button('Nyt notat',()=>quickNote()),button('Nyt link',()=>linkForm()),button('Nyt projekt',()=>projectForm())));
+  const menu=el('details',{},el('summary',{'aria-label':'Flere måder at tilføje'},'▾'),el('div',{class:'panel stack'},button('Nyt notat',()=>quickNote()),button('Nyt link',()=>linkForm()),button('Nyt projekt',()=>projectForm())));
   const quick=el('div',{id:'quick-actions',class:'row'},button('+',()=>quickNote(),{'aria-label':'Hurtigt notat',class:'primary'}),menu);
   let hold;quick.firstChild.addEventListener('pointerdown',()=>{hold=setTimeout(()=>{menu.open=true;},550);});
   for(const event of ['pointerup','pointercancel','pointerleave'])quick.firstChild.addEventListener(event,()=>clearTimeout(hold));
@@ -105,6 +108,9 @@ addEventListener('appinstalled', () => { installPrompt = null; route(); });
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').then(registration => {
+    const channel=new MessageChannel();
+    channel.port1.onmessage=event=>{version=event.data;channel.port1.close();if(lastPage==='mere')route();};
+    (registration.active||navigator.serviceWorker.controller)?.postMessage('version',[channel.port2]);
     const update = document.getElementById('update');
     const onUpdate = () => { update.hidden = !registration.waiting || !navigator.serviceWorker.controller; };
     onUpdate();

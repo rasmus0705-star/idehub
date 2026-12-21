@@ -60,6 +60,7 @@ create table if not exists public.hub_links (
   type text not null default 'live'
     check (type in ('live','admin','repo','database','analytics','seo','docs','other')),
   is_favorite boolean not null default false,
+  is_archived boolean not null default false,
   note text,
   sort_order int not null default 0,
   last_opened_at timestamptz,
@@ -111,6 +112,8 @@ create table if not exists public.hub_site_checks (
   freshness_at timestamptz,
   error text
 );
+
+alter table public.hub_links add column if not exists is_archived boolean not null default false;
 
 -- ============ Indeks ============
 create index if not exists hub_links_user_idx   on public.hub_links (user_id, project_id);
