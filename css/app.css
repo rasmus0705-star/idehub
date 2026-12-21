@@ -34,3 +34,5 @@ dialog::backdrop { background:#151924aa; }
 #notifications:not(:empty) { padding:.65rem; border-radius:.5rem; background:var(--panel); border:1px solid var(--line); }
 #update { bottom:auto; top:1rem; }
 @media (min-width:900px) { #sidebar { inset:0 auto 0 0; width:15rem; overflow:auto; } #sidebar nav { display:block; } #sidebar .brand,#project-nav { display:block; } #sidebar a { justify-content:flex-start; } #sidebar:not([hidden]) + main { margin-left:15rem; width:min(calc(100% - 15rem), 1120px); } }
+
+.grow { flex:1; min-width: 6rem; } .touch { display:inline-flex; align-items:center; min-height:44px; } .block {display:block;} .item {padding:.6rem; border:1px solid var(--line); border-radius:.6rem; background:var(--panel);} main>section,main>div,main>label { margin-block:1rem; } input[type=checkbox] {width:44px;}

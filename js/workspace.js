@@ -1,0 +1,182 @@
+import { el, field, button, notice } from './dom.js';
+import { store } from './store.js';
+import { kinds, projectStatuses, linkTypes, openIdea, bySort, allowedUrl, slugify } from './lib/labels.js';
+const filters = { kind:'', linkType:'', linkSort:'group', favorite:false, search:'' };
+let redraw = () => {};
+export const refreshView = render => { redraw = render; };
+export const activeProjects = () => store.projects.filter(p => p.status !== 'archived').sort(bySort);
+const select = (options, value = '', onchange) => {
+  const input = el('select', onchange ? { onchange } : {}, Object.entries(options).map(([v,label]) => el('option',{ value:v },label)));
+  input.value = value;
+  return input;
+};
+const input = (value='', props={}) => el('input',{ value,...props });
+const area = (value='') => el('textarea',{ value });
+const heading = (level, text) => el('h'+level,{},text);
+const projectHref = project => '#/projekt/' + encodeURIComponent(project.slug);
+const projectNames = () => Object.fromEntries([['','Uden projekt'],...store.projects.sort(bySort).map(p=>[p.id,p.name])]);
+const dialog = () => document.getElementById('dialog');
+
+export async function change(table, op, data, { render = true } = {}) {
+  try {
+    await store.mutate(table,op,data);
+    if (render) redraw();
+    return true;
+  } catch (error) {
+    notice(error.message || 'Ændringen kunne ikke gemmes.');
+    return false;
+  }
+}
+function formDialog(title, fields, submit, extras=[]) {
+  const box=dialog();
+  const status=el('small',{ role:'status' });
+  const save=el('button',{ type:'submit', class:'primary' },'Gem');
+  const form=el('form',{ class:'stack', onsubmit:async event => {
+    event.preventDefault();
+    save.disabled=true;
+    try {
+      if (await submit()) box.close();
+      else status.textContent='Ændringen kunne ikke gemmes.';
+    } finally { save.disabled=false; }
+  } }, heading(2,title),fields,status,el('div',{ class:'row' },save,button('Annullér',()=>box.close()),extras));
+  box.replaceChildren(form);
+  if (!box.open) box.showModal();
+  form.querySelector('input,textarea')?.focus();
+  return form;
+}
+
+export function projectForm(project={}) {
+  const name=input(project.name,{ required:true,maxLength:80 });
+  const slug=input(project.slug,{ required:true,pattern:'[a-z0-9-]+' });
+  if (!project.id) name.addEventListener('input',()=>{ slug.value=slugify(name.value); });
+  const kind=select(kinds,project.kind||'website');
+  const status=select(projectStatuses,project.status||'idea');
+  const emoji=input(project.emoji,{ maxLength:12 });
+  const colors={'':'Standard','#315dc2':'Blå','#138575':'Turkis','#5b8121':'Grøn','#905cb8':'Lilla','#be426e':'Pink','#ab463d':'Rød','#a9611a':'Orange','#756415':'Gul'};
+  const color=select(colors,project.color||'');
+  const description=area(project.description);
+  const keywords=input(project.keywords?.join(', '));
+  const order=input(project.sort_order??0,{ type:'number',step:1, required:true });
+  const statusUrl=input(project.status_url,{ type:'url',pattern:'https://.+' });
+  const freshnessUrl=input(project.freshness_url,{ type:'url',pattern:'https://.+' });
+  const path=input(project.freshness_json_path);
+  const maxHours=input(project.freshness_max_hours??48,{ type:'number',min:1,required:true });
+  const fields=[field('Navn',name),field('Adresse i IdéHub',slug),el('div',{class:'row'},field('Type',kind),field('Status',status),field('Ikon',emoji),field('Farve',color)),
+    field('Beskrivelse',description),field('Nøgleord (adskilt med komma)',keywords),field('Sortering',order),el('details',{},el('summary',{},'Site-status'),field('Status-URL',statusUrl),field('URL til friske data',freshnessUrl),field('JSON-sti til dato',path),field('Maks. alder i timer',maxHours))];
+  formDialog(project.id?'Rediger projekt':'Nyt projekt',fields,async()=>{
+    const row={ name:name.value.trim(),slug:slug.value,kind:kind.value,status:status.value,emoji:emoji.value||null,color:color.value||null,
+      description:description.value,keywords:keywords.value.split(',').map(s=>s.trim()).filter(Boolean),sort_order:Number(order.value),
+      status_url:statusUrl.value||null,freshness_url:freshnessUrl.value||null,freshness_json_path:path.value||null,freshness_max_hours:Number(maxHours.value) };
+    const ok=await change('projects',project.id?'update':'create',project.id?{id:project.id,...row}:row);
+    if (ok && project.id && location.hash.startsWith('#/projekt/')) location.hash=projectHref(row);
+    return ok;
+  },project.id?[button('Slet projekt', async()=>{
+    if (confirm('Slet projektet? Idéer og links flyttes til Uden projekt.') && await change('projects','delete',{id:project.id})) {
+      dialog().close(); if(location.hash.startsWith('#/projekt/')) location.hash='#/overblik';
+    }
+  })]:[]);
+}
+
+export function linkForm(link={}) {
+  const url=input(link.url,{required:true,type:'url',placeholder:'https://'});
+  const title=input(link.title,{maxLength:200});
+  const project=select(projectNames(),link.project_id||'');
+  const type=select(linkTypes,link.type||'live');
+  const favorite=el('input',{type:'checkbox',checked:!!link.is_favorite});
+  const annotation=area(link.note);
+  const order=input(link.sort_order??0,{type:'number',step:1,required:true});
+  url.addEventListener('input',()=>url.setCustomValidity(''));
+  url.addEventListener('blur',()=>{ if(!title.value)title.value=allowedUrl(url.value)?.hostname??''; });
+  formDialog(link.id?'Rediger link':'Nyt link',[field('URL',url),field('Titel',title),field('Projekt',project),field('Type',type),field('Favorit',favorite),field('Notat',annotation),field('Sortering',order)],async()=>{
+    const target=allowedUrl(url.value);
+    if(!target){url.setCustomValidity('Brug en gyldig adresse med http:// eller https://.');url.reportValidity();return false;}
+    const row={url:target.href,title:title.value.trim()||target.hostname,project_id:project.value||null,type:type.value,is_favorite:favorite.checked,note:annotation.value,sort_order:Number(order.value)};
+    return change('links',link.id?'update':'create',link.id?{id:link.id,...row}:{...row,client_id:crypto.randomUUID()});
+  },link.id?[button('Slet link',async()=>{if(confirm('Slet linket?')&&await change('links','delete',{id:link.id}))dialog().close();})]:[]);
+}
+function external(link,label) {
+  const url=allowedUrl(link.url);
+  if (!url) return el('span',{},label);
+  return el('a',{href:url.href,target:'_blank',rel:'noopener noreferrer',class:'touch',
+    onclick:()=>void change('links','update',{id:link.id,last_opened_at:new Date().toISOString()},{render:false})},label);
+}
+function linkRow(link) {
+  const prefix=['admin','database'].includes(link.type)?'🔒 ':'';
+  return el('article',{class:'item row'},el('div',{class:'grow'},external(link,prefix+link.title),el('small',{class:'muted block'},allowedUrl(link.url)?.hostname||'')),
+    button(link.is_favorite?'★':'☆',()=>change('links','update',{id:link.id,is_favorite:!link.is_favorite}),{'aria-label':'Skift favorit'}),
+    button('Kopiér',async()=>{try{await navigator.clipboard.writeText(link.url);notice('Link kopieret.');}catch{notice('Linket kunne ikke kopieres.');}}),
+    button('Rediger',()=>linkForm(link)));
+}
+
+function groupLinks(links, options, key) {
+  return Object.entries(options).flatMap(([value,label])=>{
+    const rows=links.filter(link=>link[key]===value||(!link[key]&&!value)).map(linkRow);
+    return rows.length?[el('section',{class:'stack'},heading(2,label),rows)]:[];
+  });
+}
+
+function overview() {
+  const favorites=store.links.filter(l=>l.is_favorite).sort(bySort);
+  const projects=activeProjects().filter(p=>!filters.kind||p.kind===filters.kind);
+  return [favorites.length?el('section',{},heading(2,'Favoritlinks'),el('div',{class:'row'},favorites.map(l=>external(l,l.title)))):null,
+    el('section',{class:'stack'},el('div',{class:'row'},heading(2,'Projekter'),button('Nyt projekt',()=>projectForm()),select({'':'Alle typer',...kinds},filters.kind,event=>{filters.kind=event.target.value;redraw();})),
+      projects.length?el('div',{class:'grid'},projects.map(project=>{
+        const live=store.links.filter(l=>l.project_id===project.id&&l.type==='live').sort(bySort)[0];
+        const count=store.ideas.filter(i=>i.project_id===project.id&&openIdea(i)).length;
+        return el('article',{class:'panel stack'},el('div',{class:'row'},el('a',{href:projectHref(project),class:'touch grow'},[project.emoji,project.name].filter(Boolean).join(' ')),live?external(live,'↗'):null),el('small',{class:'muted'},projectStatuses[project.status]+' · '+count+' åbne idéer'),project.next_task?el('p',{},project.next_task):null);
+      })):el('p',{class:'muted'},'Ingen projekter i denne visning.'))];
+}
+
+function projectView(slug) {
+  const project=store.projects.find(p=>p.slug===slug);
+  if (!project) return [heading(1,'Projektet findes ikke'),el('a',{href:'#/overblik'},'Til overblik')];
+  const next=input(project.next_task,{onblur:event=>{if(event.target.value!==(project.next_task||''))void change('projects','update',{id:project.id,next_task:event.target.value},{render:false});}});
+  return [heading(1,[project.emoji,project.name].filter(Boolean).join(' ')),
+    el('p',{class:'muted'},kinds[project.kind]+' · '+projectStatuses[project.status]),project.description?el('p',{},project.description):null,
+    el('div',{class:'row'},button('Rediger',()=>projectForm(project)),
+      button(project.status==='archived'?'Gendan':'Arkivér',()=>change('projects','update',{id:project.id,status:project.status==='archived'?'active':'archived'})),
+      button('Nyt link',()=>linkForm({project_id:project.id}))),field('Næste opgave',next),
+    ...groupLinks(store.links.filter(link=>link.project_id===project.id).sort(bySort),linkTypes,'type')];
+}
+
+function linksView() {
+  const results=el('div',{class:'stack'});
+  function draw() {
+    const needle=filters.search.trim().toLowerCase();
+    const rows=store.links.filter(l=>(!filters.favorite||l.is_favorite)&&(!filters.linkType||l.type===filters.linkType)
+      &&[l.title,l.url,l.note].some(value=>(value||'').toLowerCase().includes(needle)));
+    const all=filters.linkSort==='group'?groupLinks(rows.sort(bySort),{...Object.fromEntries(store.projects.sort(bySort).map(p=>[p.id,p.name])),'':'Uden projekt'},'project_id')
+      :rows.sort(filters.linkSort==='time'?(a,b)=>(b.last_opened_at||'').localeCompare(a.last_opened_at||''):(a,b)=>a.title.localeCompare(b.title,'da')).map(linkRow);
+    results.replaceChildren(...(all.length?all:[el('p',{class:'muted'},'Ingen links fundet.')]));
+  }
+  draw();
+  return [el('div',{class:'row'},button('Nyt link',()=>linkForm()),
+    input(filters.search,{type:'search',placeholder:'Søg i links','aria-label':'Søg i links',oninput:event=>{filters.search=event.target.value;draw();}}),
+    select({'':'Alle linktyper',...linkTypes},filters.linkType,event=>{filters.linkType=event.target.value;draw();}),
+    select({group:'Projekt',time:'Senest åbnet',alpha:'A–Å'},filters.linkSort,event=>{filters.linkSort=event.target.value;draw();}),
+    field('Kun favoritter',el('input',{type:'checkbox',checked:filters.favorite,onchange:event=>{filters.favorite=event.target.checked;draw();}}))),results];
+}
+
+function projectSettings() {
+  const projects=[...store.projects].sort(bySort);
+  const reorder=async (project,index)=>{
+    const rows=projects.filter(item=>item.id!==project.id);
+    rows.splice(index,0,project);
+    for(const [order,row] of rows.entries()){
+      if(row.sort_order!==order) await change('projects','update',{id:row.id,sort_order:order},{render:false});
+    }
+    redraw();
+  };
+  return el('section',{class:'stack'},heading(2,'Projekter'),button('Nyt projekt',()=>projectForm()),projects.map((p,index)=>el('div',{
+    class:'row item',draggable:true,ondragstart:event=>event.dataTransfer.setData('text/plain',p.id),ondragover:event=>event.preventDefault(),
+    ondrop:event=>{event.preventDefault();const dragged=projects.find(row=>row.id===event.dataTransfer.getData('text/plain'));if(dragged&&dragged!==p)void reorder(dragged,index);}
+  },el('a',{href:projectHref(p),class:'grow touch'},p.name),el('small',{},projectStatuses[p.status]),
+    button('↑',()=>reorder(p,index-1),{disabled:index===0,'aria-label':'Flyt op'}),button('↓',()=>reorder(p,index+1),{disabled:index===projects.length-1,'aria-label':'Flyt ned'}))));
+}
+export function workspace(page,id) {
+  if (page==='overblik') return overview();
+  if (page==='projekt') return projectView(id);
+  if (page==='links') return linksView();
+  if (page==='mere') return [projectSettings()];
+  return [];
+}
