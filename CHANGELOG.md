@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22
+
+- Tilføjet **Tjek status nu** på overblikket, så aktive projekters sidestatus opdateres med det samme.
+
 ## 2026-12-21
 
 - M1: IdéHub-skema og adgangsstyring. Skemaet kørt to gange lokalt og adgangsregler verificeret i Supabase. Ejerens eksisterende konto er tilføjet som medlem.

@@ -153,7 +153,7 @@ function overview() {
   const active = activeProjects();
   const projects = active.filter(project => !filters.kind || project.kind === filters.kind);
   const checks = new Map(active.filter(project => project.status_url).map(project => [project.id, loadSiteChecks(project)]));
-  return [reminders(),favoritesView(),siteOverview(active,checks,projectHref),
+  return [reminders(),favoritesView(),siteOverview(active,checks,projectHref,redraw),
     el('section',{class:'stack'},el('div',{class:'row'},heading(2,'Projekter'),button('Nyt projekt',()=>projectForm()),select({'':'Alle typer',...kinds},filters.kind,event=>{filters.kind=event.target.value;redraw();})),
       projects.length?el('div',{class:'grid'},projects.map(project=>{
         const live=store.links.filter(l=>l.project_id===project.id&&l.type==='live'&&!l.is_archived).sort(bySort)[0];

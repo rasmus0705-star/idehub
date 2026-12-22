@@ -1,5 +1,5 @@
 import { supabase } from './supabase.js';
-import { el } from './dom.js';
+import { button, el, notice } from './dom.js';
 import { displayDate } from './components/date-chip.js';
 import { statusLabels, statusOf } from './lib/site-state.js';
 
@@ -58,7 +58,7 @@ export function siteStatus(project, { detail = false, checks } = {}) {
   return container;
 }
 
-export function siteOverview(projects, requests, projectHref) {
+export function siteOverview(projects, requests, projectHref, refresh) {
   if (!requests.size) return null;
   const content = el('div', { class: 'stack', 'aria-live': 'polite' }, el('p', { class: 'muted' }, 'Henter status for ' + requests.size + ' sider…'));
   void Promise.all(projects.filter(project => requests.has(project.id)).map(async project => {
@@ -79,7 +79,31 @@ export function siteOverview(projects, requests, projectHref) {
       : null;
     content.replaceChildren(...[el('ul', { class: 'site-counts' }, summary), lastRun, details].filter(Boolean));
   });
+  const feedback = el('small', { class: 'muted', role: 'status' });
+  const run = button('Tjek status nu', async () => {
+    if (!navigator.onLine) {
+      feedback.textContent = 'Tilslut til nettet for at tjekke sidestatus.';
+      return;
+    }
+    run.disabled = true;
+    run.textContent = 'Tjekker siderne\u2026';
+    feedback.textContent = 'Resultatet vises her, n\u00e5r tjekket er f\u00e6rdigt.';
+    try {
+      const { error } = await supabase.functions.invoke('site-status');
+      if (error) throw error;
+      if (run.isConnected) {
+        refresh();
+        notice('Sidestatus er opdateret.');
+      }
+    } catch {
+      feedback.textContent = 'Tjekket kunne ikke gennemf\u00f8res. Pr\u00f8v igen om lidt.';
+    } finally {
+      run.disabled = false;
+      run.textContent = 'Tjek status nu';
+    }
+  });
   return el('section', { class: 'panel stack site-overview', 'aria-labelledby': 'site-overview-title' },
     el('h2', { id: 'site-overview-title' }, 'Sidestatus'), content,
-    el('a', { class: 'touch', href: workflow, target: '_blank', rel: 'noopener noreferrer' }, 'Se eller kør et tjek i GitHub'));
+    el('div', { class: 'row' }, run,
+      el('a', { class: 'touch', href: workflow, target: '_blank', rel: 'noopener noreferrer' }, 'Se tjek i GitHub')), feedback);
 }
