@@ -1,4 +1,4 @@
-const VERSION = 16;
+const VERSION = 17;
 const CACHE = 'idehub-v' + VERSION;
 const files = ['./','./index.html','./manifest.webmanifest','./config.js','./css/app.css',
   './js/store.js','./js/workspace.js','./js/lib/labels.js','./js/ideas.js','./js/lib/suggest.js','./js/imports.js','./js/lib/bookmarks.js','./vendor/supabase-2.90.1.js','./js/lib/idb.js','./js/lib/date-da.js','./js/lib/ics.js','./js/components/date-chip.js','./js/components/attachments.js','./js/lib/site-state.js','./js/site-status.js','./js/components/tag-field.js','./js/lib/pending-edit.js','./js/pwa.js','./js/lib/share.js','./js/app.js','./js/dom.js','./js/supabase.js','./js/views/login.js',

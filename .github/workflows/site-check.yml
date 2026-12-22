@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/site-check.yml'
+      - 'tools/site_check.mjs'
+      - 'supabase/functions/site-status/**'
 
 permissions:
   contents: read

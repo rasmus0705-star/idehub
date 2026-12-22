@@ -1,4 +1,5 @@
 import { inspect } from "./inspect.mjs";
+import { canCheckNow, edgeRequest, unsupportedAddress } from "./edge-request.mjs";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -42,9 +43,12 @@ Deno.serve(async (request) => {
     const projects = await response.json();
     if (projects.length > 40) return json({ error: "Too many projects for a manual check" }, 422);
 
+    const eligible = projects.filter(project => canCheckNow(project.status_url) &&
+      (!project.freshness_url || canCheckNow(project.freshness_url)));
     const rows = [];
-    for (let first = 0; first < projects.length; first += 10) {
-      rows.push(...await Promise.all(projects.slice(first, first + 10).map(project => inspect(project))));
+    for (let first = 0; first < eligible.length; first += 10) {
+      const batch = await Promise.all(eligible.slice(first, first + 10).map(project => inspect(project, edgeRequest)));
+      rows.push(...batch.filter(row => !row.error?.includes(unsupportedAddress)));
     }
     if (rows.length) {
       const saved = await fetch(url + "/rest/v1/hub_site_checks", {
@@ -59,7 +63,7 @@ Deno.serve(async (request) => {
       });
       if (!saved.ok) throw new Error("Could not save site checks");
     }
-    return json({ checked: rows.length });
+    return json({ checked: rows.length, skipped: projects.length - rows.length });
   } catch (error) {
     console.error("Manual site check failed", error instanceof Error ? error.message : "Unknown error");
     return json({ error: "Site check failed" }, 502);

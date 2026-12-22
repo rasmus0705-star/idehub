@@ -18,7 +18,7 @@ export async function loadSiteChecks(project, limit = 1) {
   if (!navigator.onLine) return null;
   try {
     const { data, error } = await supabase.from('hub_site_checks').select('checked_at,ok,http_status,response_ms,freshness_at,error')
-      .eq('project_id', project.id).order('checked_at', { ascending: false }).limit(limit);
+      .eq('project_id', project.id).or('error.is.null,error.neq.Not implemented: ClientRequest.options.lookup').order('checked_at', { ascending: false }).limit(limit);
     return error ? null : data;
   } catch {
     return null;
@@ -89,11 +89,13 @@ export function siteOverview(projects, requests, projectHref, refresh) {
     run.textContent = 'Tjekker siderne\u2026';
     feedback.textContent = 'Resultatet vises her, n\u00e5r tjekket er f\u00e6rdigt.';
     try {
-      const { error } = await supabase.functions.invoke('site-status');
+      const { data, error } = await supabase.functions.invoke('site-status');
       if (error) throw error;
       if (run.isConnected) {
         refresh();
-        notice('Sidestatus er opdateret.');
+        notice(data?.skipped
+          ? data.checked + ' sider tjekket. ' + data.skipped + ' afventer det automatiske tjek.'
+          : 'Sidestatus er opdateret.');
       }
     } catch {
       feedback.textContent = 'Tjekket kunne ikke gennemf\u00f8res. Pr\u00f8v igen om lidt.';

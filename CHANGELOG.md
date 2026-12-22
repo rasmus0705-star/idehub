@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Rettet den manuelle netværksmåling i Supabase og skjult de fejlagtige målinger.
 - Tilføjet **Tjek status nu** på overblikket, så aktive projekters sidestatus opdateres med det samme.
 
 ## 2026-12-21
