@@ -2,7 +2,7 @@ name: Sidestatus
 
 on:
   schedule:
-    - cron: '17 3 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -23,5 +23,6 @@ jobs:
           node-version: '20'
       - run: node tools/site_check.mjs
         env:
+          TZ: Europe/Copenhagen
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

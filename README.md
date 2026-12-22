@@ -9,7 +9,7 @@ IdéHub viser installationspopupen ved første besøg. Hvis du vælger **Ikke nu
 - Projektet bruger det Supabase-projekt, som BeerSniffer er koblet til. Skemaet ligger i `supabase/schema.sql`, og adgang gives via `hub_members`.
 - Adressen til nulstilling af kode skal stå under **Authentication → URL Configuration → Redirect URLs**. Behold de eksisterende adresser og den eksisterende Site URL.
 - GitHub Pages udgiver fra `main` og roden. Appen bruger relative stier.
-- Site-status kører om natten ved 03.17 UTC. Under **Actions → Sidestatus → Run workflow** kan du starte et manuelt tjek. GitHub kan deaktivere tidsplanen efter 60 dage uden aktivitet i et offentligt repo. Brug **Enable workflow** på samme side for at genaktivere den.
+- Sidestatus tjekker offentlige adresser en gang i timen ved minut 17. IdéHub viser afvigelser, tidspunktet for sidste tjek og en advarsel, hvis et tjek er mere end tre timer gammelt. Under **Actions → Sidestatus → Run workflow** kan du starte et manuelt tjek. GitHub kan deaktivere tidsplanen efter 60 dage uden aktivitet i et offentligt repo. Brug **Enable workflow** på samme side for at genaktivere den.
 - Workflowet læser Supabase-adressen og servernøglen fra Actions-secrets. Frontend indeholder kun en offentlig publishable key.
 
 ## Import

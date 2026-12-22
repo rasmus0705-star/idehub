@@ -4,7 +4,7 @@ import { isIP } from 'node:net';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 
-const LIMIT=2*1024*1024;
+const LIMIT=8*1024*1024;
 const MAX_REQUEST_MS=10000;
 function publicIPv4(address){
   const [a,b,c]=address.split('.').map(Number);
@@ -48,7 +48,7 @@ async function request(address,{body=false,depth=0,signal=AbortSignal.timeout(MA
       let bytes=0;
       response.on('data',chunk=>{
         bytes+=chunk.length;
-        if(bytes>LIMIT){response.destroy(Error('Svaret overstiger 2 MB.'));return;}
+        if(bytes>LIMIT){response.destroy(Error('Svaret overstiger 8 MB.'));return;}
         chunks.push(chunk);
       });
       response.once('error',reject);

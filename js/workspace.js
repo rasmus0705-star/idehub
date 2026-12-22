@@ -4,7 +4,7 @@ import { kinds, projectStatuses, linkTypes, openIdea, bySort, allowedUrl, slugif
 import { overviewIdeas, reminders, projectIdeas, ideasView, ideaView, resetIdeaVisit, quickNote } from './ideas.js';
 import { suggestProject } from './lib/suggest.js';
 import { importLinks, exportBackup, backupDialog } from './imports.js';
-import { siteStatus } from './site-status.js';
+import { loadSiteChecks, siteOverview, siteStatus } from './site-status.js';
 const filters = { kind:'', linkType:'', linkSort:'group', favorite:false, archived:false, search:'' };
 let redraw = () => {};
 export const refreshView = render => { redraw = render; };
@@ -150,13 +150,15 @@ function favoritesView() {
 }
 
 function overview() {
-  const projects=activeProjects().filter(p=>!filters.kind||p.kind===filters.kind);
-  return [reminders(),favoritesView(),
+  const active = activeProjects();
+  const projects = active.filter(project => !filters.kind || project.kind === filters.kind);
+  const checks = new Map(active.filter(project => project.status_url).map(project => [project.id, loadSiteChecks(project)]));
+  return [reminders(),favoritesView(),siteOverview(active,checks,projectHref),
     el('section',{class:'stack'},el('div',{class:'row'},heading(2,'Projekter'),button('Nyt projekt',()=>projectForm()),select({'':'Alle typer',...kinds},filters.kind,event=>{filters.kind=event.target.value;redraw();})),
       projects.length?el('div',{class:'grid'},projects.map(project=>{
         const live=store.links.filter(l=>l.project_id===project.id&&l.type==='live'&&!l.is_archived).sort(bySort)[0];
         const count=store.ideas.filter(i=>i.project_id===project.id&&openIdea(i)).length;
-        return el('article',{class:'panel stack'},el('div',{class:'row'},el('a',{href:projectHref(project),class:'touch grow'},[project.emoji,project.name].filter(Boolean).join(' ')),live?external(live,'↗'):null),el('small',{class:'muted'},projectStatuses[project.status]+' · '+count+' åbne idéer'),project.next_task?el('p',{},project.next_task):null,siteStatus(project));
+        return el('article',{class:'panel stack'},el('div',{class:'row'},el('a',{href:projectHref(project),class:'touch grow'},[project.emoji,project.name].filter(Boolean).join(' ')),live?external(live,'↗'):null),el('small',{class:'muted'},projectStatuses[project.status]+' · '+count+' åbne idéer'),project.next_task?el('p',{},project.next_task):null,siteStatus(project,{checks:checks.get(project.id)}));
       })):el('p',{class:'muted'},'Ingen projekter i denne visning.')),...overviewIdeas()];
 }
 

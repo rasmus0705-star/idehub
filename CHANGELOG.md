@@ -16,3 +16,7 @@
 - PWA v12: Installationspopup ved første besøg, genvej til installation og Safari-vejledning på iPhone og iPad.
 - PWA v13: Favoritlinks vises samlet med projektnavn og mulighed for at folde flere links ud.
 - PWA v14: Links vises under sammenfoldede projektgrupper med antal links. Søgning og sortering virker i grupperne.
+
+## 2026-12-22
+
+- PWA v15: Samlet sidestatus, tjek hver time og tydelig forskel på udfald, gamle data og forsinkede tjek.

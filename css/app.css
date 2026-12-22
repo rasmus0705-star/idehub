@@ -71,3 +71,9 @@ a.favorite-link:hover, a.favorite-link:focus-visible { border-color:var(--accent
 .link-project-heading { display:inline-flex; align-items:baseline; gap:.5rem; justify-content:space-between; width:calc(100% - 1.4rem); vertical-align:middle; overflow-wrap:anywhere; }
 .link-project-heading small { flex-shrink:0; }
 .link-project-items { padding:.35rem .75rem .75rem; }
+
+.site-overview h2 {margin:0;}
+.site-counts {display:flex;flex-wrap:wrap;gap:.45rem;list-style:none;padding:0;margin:0;}
+.status-count {display:flex;align-items:center;gap:.4rem;padding:.2rem .55rem;border:1px solid var(--line);border-radius:1rem;}
+.site-issues {padding-left:1.2rem;margin:0;}
+.site-issues a {display:inline-flex;align-items:center;min-height:44px;}

@@ -1,34 +1,85 @@
 import { supabase } from './supabase.js';
 import { el } from './dom.js';
 import { displayDate } from './components/date-chip.js';
+import { statusLabels, statusOf } from './lib/site-state.js';
 
-const states={unknown:'Ikke tjekket',down:'Siden svarer ikke',stale:'Data kan være forældede',up:'Siden svarer'};
-export function statusOf(project,check){
-  if(!check)return 'unknown';
-  if(!check.ok)return 'down';
-  if(project.freshness_url&&(!check.freshness_at||Date.now()-Date.parse(check.freshness_at)>project.freshness_max_hours*3600000))return 'stale';
-  return 'up';
+const workflow = 'https://github.com/rasmus0705-star/idehub/actions/workflows/site-check.yml';
+const summaryLabels = {
+  up: 'svarer',
+  down: 'svarer ikke',
+  stale: 'svarer med muligvis forældede data',
+  delayed: 'med forsinket tjek',
+  unknown: 'afventer tjek',
+  unavailable: 'uden tilgængelig status',
+};
+const statusDot = state => el('span', { class: 'site-dot ' + state, 'aria-hidden': 'true' });
+
+export async function loadSiteChecks(project, limit = 1) {
+  if (!navigator.onLine) return null;
+  try {
+    const { data, error } = await supabase.from('hub_site_checks').select('checked_at,ok,http_status,response_ms,freshness_at,error')
+      .eq('project_id', project.id).order('checked_at', { ascending: false }).limit(limit);
+    return error ? null : data;
+  } catch {
+    return null;
+  }
 }
-function dot(project,check){
-  const state=statusOf(project,check);
-  const label=states[state]+(check?' · '+displayDate(check.checked_at):'');
-  return el('span',{class:'site-dot '+state,title:label,'aria-label':label,role:'img'});
+function checkState(project, checks) {
+  return checks === null ? 'unavailable' : statusOf(project, checks[0]);
 }
-export function siteStatus(project,{detail=false}={}){
-  if(!project.status_url)return null;
-  const container=el('div',{class:detail?'panel stack':'row muted'});
-  container.append(dot(project),el('small',{},states.unknown));
-  if(!navigator.onLine)return container;
-  void (async()=>{
-    const {data,error}=await supabase.from('hub_site_checks').select('checked_at,ok,http_status,response_ms,freshness_at,error')
-      .eq('project_id',project.id).order('checked_at',{ascending:false}).limit(detail?14:1);
-    if(error){if(detail)container.append(el('small',{},'Status kunne ikke hentes.'));return;}
-    const latest=data[0];
-    const label=states[statusOf(project,latest)];
-    const description=latest?['Tjekket '+displayDate(latest.checked_at),latest.response_ms==null?null:latest.response_ms+' ms',latest.freshness_at?'Data fra '+displayDate(latest.freshness_at):null].filter(Boolean).join(' · '):'';
-    const row=el('div',{class:'row'},dot(project,latest),el('small',{class:'muted'},[label,description].filter(Boolean).join(' · ')));
-    container.replaceChildren(...(detail?[el('h2',{},'Site-status'),row,latest?.error?el('small',{class:'muted'},latest.error):null,
-      data.length?el('div',{class:'row','aria-label':'Seneste statustjek'},[...data].reverse().map(check=>dot(project,check))):null]:[row]).filter(Boolean));
-  })().catch(()=>{});
+function checkDetails(latest) {
+  if (!latest) return [];
+  return [
+    'Tjekket ' + displayDate(latest.checked_at),
+    latest.response_ms == null ? null : latest.response_ms + ' ms',
+    latest.freshness_at ? 'Data fra ' + displayDate(latest.freshness_at) : null,
+  ].filter(Boolean);
+}
+export function siteStatus(project, { detail = false, checks } = {}) {
+  if (!project.status_url) return null;
+  const content = el('div', { class: 'stack' }, el('small', { class: 'muted' }, 'Henter status…'));
+  const container = detail ? el('section', { class: 'panel stack' }, el('h2', {}, 'Site-status'), content) : content;
+  void (checks || loadSiteChecks(project, detail ? 14 : 1)).then(rows => {
+    const latest = rows?.[0];
+    const state = checkState(project, rows);
+    const description = [statusLabels[state], ...checkDetails(latest)].join(' · ');
+    const row = el('div', { class: 'row' }, statusDot(state), el('small', { class: 'muted' }, description));
+    const history = detail && rows?.length
+      ? el('div', { class: 'row', 'aria-label': 'Seneste statustjek' }, [...rows].reverse().map(check => {
+          const stateAtCheck = statusOf(project, check, { historical: true });
+          const label = statusLabels[stateAtCheck] + ' · ' + displayDate(check.checked_at);
+          return el('span', { class: 'site-dot ' + stateAtCheck, title: label, 'aria-label': label, role: 'img' });
+        }))
+      : null;
+    content.replaceChildren(row);
+    if (detail && latest?.error) content.append(el('small', { class: 'muted' }, latest.error));
+    if (history) content.append(history);
+  });
   return container;
+}
+
+export function siteOverview(projects, requests, projectHref) {
+  if (!requests.size) return null;
+  const content = el('div', { class: 'stack', 'aria-live': 'polite' }, el('p', { class: 'muted' }, 'Henter status for ' + requests.size + ' sider…'));
+  void Promise.all(projects.filter(project => requests.has(project.id)).map(async project => {
+    const checks = await requests.get(project.id);
+    return { project, state: checkState(project, checks), checkedAt: Date.parse(checks?.[0]?.checked_at) };
+  })).then(results => {
+    const totals = new Map();
+    for (const result of results) totals.set(result.state, (totals.get(result.state) || 0) + 1);
+    const summary = Object.entries(summaryLabels).flatMap(([state, label]) => totals.has(state)
+      ? [el('li', { class: 'status-count' }, statusDot(state), totals.get(state) + ' ' + label)]
+      : []);
+    const latest = Math.max(...results.map(result => result.checkedAt).filter(Number.isFinite));
+    const lastRun = Number.isFinite(latest) ? el('small', { class: 'muted' }, 'Seneste registrerede tjek ' + displayDate(new Date(latest))) : null;
+    const needsAttention = results.filter(({state}) => ['down','stale','delayed'].includes(state));
+    const details = needsAttention.length
+      ? el('ul', { class: 'site-issues' }, needsAttention.map(({project, state}) =>
+          el('li', {}, el('a', { href: projectHref(project) }, project.name), ' · ' + statusLabels[state])))
+      : null;
+    content.replaceChildren(...[el('ul', { class: 'site-counts' }, summary), lastRun, details].filter(Boolean));
+  });
+  return el('section', { class: 'panel stack site-overview', 'aria-labelledby': 'site-overview-title' },
+    el('h2', { id: 'site-overview-title' }, 'Sidestatus'), content,
+    el('a', { class: 'touch', href: workflow, target: '_blank', rel: 'noopener noreferrer' }, 'Se eller kør et tjek i GitHub'));
 }
